@@ -17,6 +17,12 @@
   color: var(--color-text-secondary);
 }
 
+.reports-loading,
+.report-empty {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
 .report-section {
   padding: var(--space-6);
   display: flex;

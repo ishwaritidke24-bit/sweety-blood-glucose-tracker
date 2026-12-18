@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Activity,
+  AlertCircle,
   ArrowDown,
   ArrowUp,
   Calendar,
@@ -8,18 +9,41 @@ import {
 } from 'lucide-react';
 import {
   TIME_SLOTS,
-  computeSummary,
   formatDateISO,
   formatReadableDate,
   getReadingStatus,
 } from '../data/demoData';
-import { useSweety } from '../context/SweetyContext';
+import { apiRequest } from '../utils/api';
 import { SummaryCard } from '../components/SummaryCard';
 import { StatusBadge } from '../components/StatusBadge';
 import './ReportsPage.css';
 
+const EMPTY_SUMMARY = {
+  highest: null,
+  lowest: null,
+  average: null,
+  count: 0,
+};
+
+function formatShortMonthDay(isoDate) {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function formatMonthYear(isoDate) {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
 function RangeBreakdownBar({ readings }) {
-  if (!readings.length) {
+  if (!readings || !readings.length) {
     return null;
   }
 
@@ -84,30 +108,32 @@ function RangeBreakdownBar({ readings }) {
 }
 
 function ReportSummaryGrid({ summary }) {
+  const safeSummary = summary || EMPTY_SUMMARY;
+
   return (
     <div className="report-metrics-grid">
       <SummaryCard
         label="Highest reading"
-        value={summary.highest}
+        value={safeSummary.highest}
         unit="mg/dL"
         icon={ArrowUp}
       />
       <SummaryCard
         label="Lowest reading"
-        value={summary.lowest}
+        value={safeSummary.lowest}
         unit="mg/dL"
         icon={ArrowDown}
       />
       <SummaryCard
         label="Average reading"
-        value={summary.average}
+        value={safeSummary.average}
         unit="mg/dL"
         icon={Activity}
       />
       <SummaryCard
         label="Number of readings"
-        value={summary.count}
-        unit={summary.count === 1 ? 'reading' : 'readings'}
+        value={safeSummary.count}
+        unit={safeSummary.count === 1 ? 'reading' : 'readings'}
         icon={CalendarCheck}
       />
     </div>
@@ -115,43 +141,59 @@ function ReportSummaryGrid({ summary }) {
 }
 
 export function ReportsPage() {
-  const { readings } = useSweety();
-  const [selectedDate, setSelectedDate] = useState(formatDateISO(new Date()));
+  const todayISO = formatDateISO(new Date());
+  const [selectedDate, setSelectedDate] = useState(todayISO);
 
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth();
+  const [dailyReport, setDailyReport] = useState(null);
+  const [mtdReport, setMtdReport] = useState(null);
+  const [prevMonthReport, setPrevMonthReport] = useState(null);
+  const [reportsLoading, setReportsLoading] = useState(true);
+  const [reportsError, setReportsError] = useState('');
 
-  const prevMonthDate = new Date(currentYear, currentMonth - 1, 1);
-  const prevYear = prevMonthDate.getFullYear();
-  const prevMonth = prevMonthDate.getMonth();
+  useEffect(() => {
+    let isActive = true;
+    setReportsLoading(true);
+    setReportsError('');
 
-  const currentMonthName = now.toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
-  const prevMonthName = prevMonthDate.toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
+    const query = `?date=${encodeURIComponent(selectedDate)}`;
 
-  // Daily report data
-  const dailyReadings = readings.filter((r) => r.date === selectedDate);
-  const dailySummary = computeSummary(dailyReadings);
+    Promise.all([
+      apiRequest(`/api/reports/daily${query}`),
+      apiRequest(`/api/reports/month-to-date${query}`),
+      apiRequest(`/api/reports/previous-month${query}`),
+    ])
+      .then(([daily, mtd, prev]) => {
+        if (!isActive) return;
+        setDailyReport(daily);
+        setMtdReport(mtd);
+        setPrevMonthReport(prev);
+      })
+      .catch((err) => {
+        if (!isActive) return;
+        setReportsError(err.message || 'Unable to load reports right now.');
+      })
+      .finally(() => {
+        if (isActive) {
+          setReportsLoading(false);
+        }
+      });
 
-  // Month-to-date data
-  const mtdReadings = readings.filter((r) => {
-    const [y, m] = r.date.split('-').map(Number);
-    return y === currentYear && m - 1 === currentMonth;
-  });
-  const mtdSummary = computeSummary(mtdReadings);
+    return () => {
+      isActive = false;
+    };
+  }, [selectedDate]);
 
-  // Previous-month data
-  const prevMonthReadings = readings.filter((r) => {
-    const [y, m] = r.date.split('-').map(Number);
-    return y === prevYear && m - 1 === prevMonth;
-  });
-  const prevMonthSummary = computeSummary(prevMonthReadings);
+  const dailyReadings = dailyReport?.readings || [];
+  const mtdReadings = mtdReport?.readings || [];
+  const prevMonthReadings = prevMonthReport?.readings || [];
+
+  const mtdSubtitle = mtdReport
+    ? `${formatShortMonthDay(mtdReport.startDate)} – ${formatShortMonthDay(mtdReport.endDate)}`
+    : formatMonthYear(selectedDate);
+
+  const prevMonthSubtitle = prevMonthReport
+    ? formatMonthYear(prevMonthReport.startDate)
+    : 'Previous calendar month';
 
   return (
     <div className="reports-page">
@@ -163,6 +205,17 @@ export function ReportsPage() {
           </p>
         </div>
       </header>
+
+      {reportsError && (
+        <div className="form-alert" role="alert">
+          <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>{reportsError}</span>
+        </div>
+      )}
+
+      {reportsLoading && !dailyReport && (
+        <p className="reports-loading">Loading your reports...</p>
+      )}
 
       {/* 1. Daily Report */}
       <section className="report-section card" aria-labelledby="daily-report-heading">
@@ -184,44 +237,53 @@ export function ReportsPage() {
             <input
               id="report-date"
               type="date"
+              max={todayISO}
               className="form-input report-date-input"
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              onChange={(e) => {
+                if (e.target.value) setSelectedDate(e.target.value);
+              }}
             />
           </div>
         </div>
 
-        <ReportSummaryGrid summary={dailySummary} />
+        <ReportSummaryGrid summary={dailyReport?.summary} />
 
         <div className="daily-slots-breakdown">
           <h3 className="daily-slots-breakdown__title">Readings by time slot</h3>
-          <div className="daily-slots-list">
-            {TIME_SLOTS.map((slot) => {
-              const reading = dailyReadings.find((r) => r.timeSlot === slot.id);
-              const status = getReadingStatus(reading?.value, slot.id);
+          {dailyReadings.length === 0 && !reportsLoading ? (
+            <p className="report-empty">
+              No readings recorded on {formatReadableDate(selectedDate)}.
+            </p>
+          ) : (
+            <div className="daily-slots-list">
+              {TIME_SLOTS.map((slot) => {
+                const reading = dailyReadings.find((r) => r.timeSlot === slot.id);
+                const status = getReadingStatus(reading?.value, slot.id);
 
-              return (
-                <div key={slot.id} className="daily-slot-row">
-                  <div className="daily-slot-row__info">
-                    <span className="daily-slot-row__name">{slot.label}</span>
-                    <span className="daily-slot-row__desc">{slot.description}</span>
+                return (
+                  <div key={slot.id} className="daily-slot-row">
+                    <div className="daily-slot-row__info">
+                      <span className="daily-slot-row__name">{slot.label}</span>
+                      <span className="daily-slot-row__desc">{slot.description}</span>
+                    </div>
+                    <div className="daily-slot-row__result">
+                      {reading ? (
+                        <>
+                          <span className="daily-slot-row__val">
+                            {reading.value} mg/dL
+                          </span>
+                          <StatusBadge label={status.label} tone={status.tone} />
+                        </>
+                      ) : (
+                        <span className="daily-slot-row__empty">Not recorded</span>
+                      )}
+                    </div>
                   </div>
-                  <div className="daily-slot-row__result">
-                    {reading ? (
-                      <>
-                        <span className="daily-slot-row__val">
-                          {reading.value} mg/dL
-                        </span>
-                        <StatusBadge label={status.label} tone={status.tone} />
-                      </>
-                    ) : (
-                      <span className="daily-slot-row__empty">Not recorded</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
@@ -232,12 +294,20 @@ export function ReportsPage() {
             <h2 id="mtd-report-heading" className="report-section__title">
               Month-to-date report
             </h2>
-            <p className="report-section__subtitle">{currentMonthName}</p>
+            <p className="report-section__subtitle">{mtdSubtitle}</p>
           </div>
         </div>
 
-        <ReportSummaryGrid summary={mtdSummary} />
-        <RangeBreakdownBar readings={mtdReadings} />
+        <ReportSummaryGrid summary={mtdReport?.summary} />
+        {mtdReadings.length > 0 ? (
+          <RangeBreakdownBar readings={mtdReadings} />
+        ) : (
+          !reportsLoading && (
+            <p className="report-empty">
+              No readings recorded in this month-to-date period yet.
+            </p>
+          )
+        )}
       </section>
 
       {/* 3. Previous-Month Report */}
@@ -247,12 +317,20 @@ export function ReportsPage() {
             <h2 id="prev-month-report-heading" className="report-section__title">
               Previous-month report
             </h2>
-            <p className="report-section__subtitle">{prevMonthName}</p>
+            <p className="report-section__subtitle">{prevMonthSubtitle}</p>
           </div>
         </div>
 
-        <ReportSummaryGrid summary={prevMonthSummary} />
-        <RangeBreakdownBar readings={prevMonthReadings} />
+        <ReportSummaryGrid summary={prevMonthReport?.summary} />
+        {prevMonthReadings.length > 0 ? (
+          <RangeBreakdownBar readings={prevMonthReadings} />
+        ) : (
+          !reportsLoading && (
+            <p className="report-empty">
+              No readings were recorded in {prevMonthSubtitle}.
+            </p>
+          )
+        )}
       </section>
     </div>
   );
