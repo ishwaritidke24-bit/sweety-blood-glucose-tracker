@@ -9,20 +9,17 @@ Sweety is a full-stack blood glucose tracking web application designed for diabe
 ## Screenshots
 
 ### Dashboard Overview
-![Sweety Dashboard](docs/screenshots/dashboard.png)
+<img src="docs/screenshots/dashboard.png" alt="Sweety Dashboard" width="660" />
 
-### Daily & Monthly Reports
-![Sweety Reports](docs/screenshots/reports.png)
-
-### Reading History & Add Reading
-| Reading History | Add Glucose Reading |
+### Reports & Readings
+| Daily & Monthly Reports | Reading History |
 | --- | --- |
-| ![Reading History](docs/screenshots/reading-history.png) | ![Add Reading](docs/screenshots/add-reading.png) |
+| <img src="docs/screenshots/reports.png" alt="Daily and Monthly Reports" width="420" /> | <img src="docs/screenshots/reading-history.png" alt="Reading History" width="420" /> |
 
-### Authentication
-| Login | Signup |
-| --- | --- |
-| ![Login](docs/screenshots/login.png) | ![Signup](docs/screenshots/signup.png) |
+### Add Reading & Authentication
+| Add Glucose Reading | Login | Signup |
+| --- | --- | --- |
+| <img src="docs/screenshots/add-reading.png" alt="Add Glucose Reading" width="280" /> | <img src="docs/screenshots/login.png" alt="Login" width="280" /> | <img src="docs/screenshots/signup.png" alt="Signup" width="280" /> |
 
 ---
 
