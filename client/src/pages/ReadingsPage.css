@@ -25,10 +25,43 @@
   color: var(--color-text-secondary);
 }
 
+.readings-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
 .readings-filters {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.readings-date-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.readings-date-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.readings-date-icon {
+  position: absolute;
+  left: var(--space-3);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.readings-date-input {
+  min-height: 40px;
+  padding-left: 36px;
+  width: auto;
 }
 
 .filter-pill {

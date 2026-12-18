@@ -5,6 +5,9 @@ const ALLOWED_TIME_SLOTS = [
   'after_dinner',
 ];
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 function normalizeEmail(email) {
   if (typeof email !== 'string') return '';
   return email.trim().toLowerCase();
@@ -38,6 +41,22 @@ function isValidDateString(value) {
   );
 }
 
+function getTodayLocalISO() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function isFutureDate(dateString) {
+  return dateString > getTodayLocalISO();
+}
+
+function isValidUUID(value) {
+  return typeof value === 'string' && UUID_REGEX.test(value);
+}
+
 function findMissingFields(payload, requiredFields) {
   if (!payload || typeof payload !== 'object') {
     return [...requiredFields];
@@ -56,5 +75,7 @@ module.exports = {
   isValidTimeSlot,
   isValidGlucoseValue,
   isValidDateString,
+  isFutureDate,
+  isValidUUID,
   findMissingFields,
 };

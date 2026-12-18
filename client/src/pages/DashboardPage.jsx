@@ -30,9 +30,16 @@ function getGreeting() {
 }
 
 export function DashboardPage() {
-  const { user, readings, deleteReading } = useSweety();
+  const {
+    user,
+    readings,
+    readingsLoading,
+    readingsError,
+    deleteReading,
+  } = useSweety();
   const navigate = useNavigate();
   const [readingToDelete, setReadingToDelete] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
 
   const todayISO = formatDateISO(new Date());
   const todayFormatted = new Date().toLocaleDateString('en-US', {
@@ -51,9 +58,14 @@ export function DashboardPage() {
 
   const firstName = user?.fullName?.split(' ')[0] || 'there';
 
-  function handleConfirmDelete() {
-    if (readingToDelete) {
-      deleteReading(readingToDelete.id);
+  async function handleConfirmDelete() {
+    if (!readingToDelete) return;
+    setDeleteError('');
+    try {
+      await deleteReading(readingToDelete.id);
+      setReadingToDelete(null);
+    } catch (err) {
+      setDeleteError(err.message || 'Unable to delete reading.');
       setReadingToDelete(null);
     }
   }
@@ -81,6 +93,16 @@ export function DashboardPage() {
           <span>Add Reading</span>
         </Button>
       </header>
+
+      {(readingsError || deleteError) && (
+        <div className="form-alert" role="alert">
+          <span>{deleteError || readingsError}</span>
+        </div>
+      )}
+
+      {readingsLoading && readings.length === 0 && (
+        <p className="dashboard__subtext">Loading your readings...</p>
+      )}
 
       {/* Four Daily Time-Slot Cards */}
       <section aria-labelledby="today-slots-heading" className="dashboard__section">

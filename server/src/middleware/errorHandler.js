@@ -18,10 +18,24 @@ function errorHandler(err, req, res, _next) {
   // Map PostgreSQL constraint error codes without exposing internal SQL details
   if (err && typeof err.code === 'string') {
     if (err.code === '23505') {
+      const isReadingDuplicate =
+        err.constraint === 'uq_glucose_readings_user_date_slot' ||
+        (err.message && err.message.includes('uq_glucose_readings_user_date_slot'));
+
       return sendError(res, {
         statusCode: 409,
-        code: 'CONFLICT',
-        message: 'A matching record already exists.',
+        code: isReadingDuplicate ? 'DUPLICATE_READING' : 'CONFLICT',
+        message: isReadingDuplicate
+          ? 'You already have a reading for this date and time slot.'
+          : 'A matching record already exists.',
+      });
+    }
+
+    if (err.code === '23514' && err.message && err.message.includes('Maximum of 4 glucose readings')) {
+      return sendError(res, {
+        statusCode: 400,
+        code: 'DAILY_LIMIT_REACHED',
+        message: 'You have already recorded the maximum of 4 readings for this date.',
       });
     }
 

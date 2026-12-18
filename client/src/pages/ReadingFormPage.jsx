@@ -15,26 +15,27 @@ export function ReadingFormPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { getReadingById, addReading, updateReading } = useSweety();
+  const { getReadingById, addReading, updateReading, readingsLoading } =
+    useSweety();
 
   const isEditing = Boolean(id);
   const existingReading = isEditing ? getReadingById(id) : null;
   const preselectedSlot = searchParams.get('slot');
+  const todayISO = formatDateISO(new Date());
 
-  const [date, setDate] = useState(
-    existingReading?.date || formatDateISO(new Date())
-  );
+  const [date, setDate] = useState(existingReading?.date || todayISO);
   const [timeSlot, setTimeSlot] = useState(
     existingReading?.timeSlot ||
       (TIME_SLOTS.some((s) => s.id === preselectedSlot)
         ? preselectedSlot
-        : 'morning_fasting')
+        : 'morning')
   );
   const [value, setValue] = useState(
     existingReading ? String(existingReading.value) : ''
   );
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (existingReading) {
@@ -43,6 +44,16 @@ export function ReadingFormPage() {
       setValue(String(existingReading.value));
     }
   }, [existingReading]);
+
+  if (isEditing && readingsLoading && !existingReading) {
+    return (
+      <div className="reading-form-page">
+        <div className="card reading-missing">
+          <p>Loading reading...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (isEditing && !existingReading) {
     return (
@@ -65,7 +76,10 @@ export function ReadingFormPage() {
 
   const numericValue = Number(value);
   const previewStatus =
-    value && !Number.isNaN(numericValue) && numericValue >= 20 && numericValue <= 600
+    value &&
+    Number.isInteger(numericValue) &&
+    numericValue >= 40 &&
+    numericValue <= 600
       ? getReadingStatus(numericValue, timeSlot)
       : null;
 
@@ -74,6 +88,8 @@ export function ReadingFormPage() {
 
     if (!date) {
       nextErrors.date = 'Please choose a date.';
+    } else if (date > todayISO) {
+      nextErrors.date = 'Reading date cannot be in the future.';
     }
 
     if (!timeSlot) {
@@ -82,15 +98,21 @@ export function ReadingFormPage() {
 
     if (!value.trim()) {
       nextErrors.value = 'Please enter your glucose reading.';
-    } else if (Number.isNaN(numericValue) || numericValue < 20 || numericValue > 600) {
-      nextErrors.value = 'Please enter a valid reading between 20 and 600 mg/dL.';
+    } else if (
+      Number.isNaN(numericValue) ||
+      !Number.isInteger(numericValue) ||
+      numericValue < 40 ||
+      numericValue > 600
+    ) {
+      nextErrors.value =
+        'Please enter a whole number between 40 and 600 mg/dL.';
     }
 
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setFormError('');
 
@@ -99,13 +121,21 @@ export function ReadingFormPage() {
       return;
     }
 
-    if (isEditing) {
-      updateReading(id, { date, timeSlot, value: numericValue });
-    } else {
-      addReading({ date, timeSlot, value: numericValue });
+    setIsSubmitting(true);
+    try {
+      if (isEditing) {
+        await updateReading(id, { date, timeSlot, value: numericValue });
+      } else {
+        await addReading({ date, timeSlot, value: numericValue });
+      }
+      navigate('/dashboard');
+    } catch (err) {
+      setFormError(
+        err.message || 'Unable to save this reading. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-
-    navigate('/dashboard');
   }
 
   return (
@@ -115,6 +145,7 @@ export function ReadingFormPage() {
           variant="ghost"
           size="sm"
           onClick={() => navigate(-1)}
+          disabled={isSubmitting}
         >
           <ArrowLeft size={18} />
           <span>Back</span>
@@ -147,9 +178,11 @@ export function ReadingFormPage() {
             <input
               id="reading-date"
               type="date"
+              max={todayISO}
               className={`form-input ${errors.date ? 'form-input--error' : ''}`}
               value={date}
               onChange={(e) => setDate(e.target.value)}
+              disabled={isSubmitting}
             />
             {errors.date && (
               <span className="form-field-error">{errors.date}</span>
@@ -172,6 +205,7 @@ export function ReadingFormPage() {
                       selected ? 'slot-option--selected' : ''
                     }`}
                     onClick={() => setTimeSlot(slot.id)}
+                    disabled={isSubmitting}
                   >
                     <span className="slot-option__title">{slot.label}</span>
                     <span className="slot-option__desc">{slot.description}</span>
@@ -194,7 +228,8 @@ export function ReadingFormPage() {
                 id="reading-value"
                 type="number"
                 inputMode="numeric"
-                min="20"
+                step="1"
+                min="40"
                 max="600"
                 placeholder="e.g. 118"
                 className={`form-input glucose-input ${
@@ -202,6 +237,7 @@ export function ReadingFormPage() {
                 }`}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
+                disabled={isSubmitting}
               />
               <span className="glucose-input-unit">mg/dL</span>
             </div>
@@ -209,7 +245,7 @@ export function ReadingFormPage() {
               <span className="form-field-error">{errors.value}</span>
             ) : (
               <span className="form-hint">
-                Typical readings are between 70 and 180 mg/dL.
+                Enter a whole number between 40 and 600 mg/dL.
               </span>
             )}
 
@@ -232,11 +268,21 @@ export function ReadingFormPage() {
               variant="secondary"
               size="lg"
               onClick={() => navigate('/dashboard')}
+              disabled={isSubmitting}
             >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" size="lg">
-              {isEditing ? 'Save changes' : 'Save reading'}
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              disabled={isSubmitting}
+            >
+              {isSubmitting
+                ? 'Saving...'
+                : isEditing
+                  ? 'Save changes'
+                  : 'Save reading'}
             </Button>
           </div>
         </form>

@@ -1,8 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import {
-  INITIAL_DEMO_READINGS,
-  formatDateISO,
-} from '../data/demoData';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   apiRequest,
   clearStoredToken,
@@ -22,10 +18,42 @@ function normalizeUser(apiUser) {
   };
 }
 
+function normalizeReading(apiReading) {
+  return {
+    id: apiReading.id,
+    date: apiReading.readingDate,
+    timeSlot: apiReading.timeSlot,
+    value: apiReading.value,
+    createdAt: apiReading.createdAt,
+    updatedAt: apiReading.updatedAt,
+  };
+}
+
 export function SweetyProvider({ children }) {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(() => Boolean(getStoredToken()));
-  const [readings, setReadings] = useState(INITIAL_DEMO_READINGS);
+  const [readings, setReadings] = useState([]);
+  const [readingsLoading, setReadingsLoading] = useState(false);
+  const [readingsError, setReadingsError] = useState('');
+
+  const fetchReadings = useCallback(async (date) => {
+    setReadingsLoading(true);
+    setReadingsError('');
+    try {
+      const query = date ? `?date=${encodeURIComponent(date)}` : '';
+      const data = await apiRequest(`/api/readings${query}`);
+      const normalized = (data.readings || []).map(normalizeReading);
+      if (!date) {
+        setReadings(normalized);
+      }
+      return normalized;
+    } catch (err) {
+      setReadingsError(err.message || 'Unable to load your readings.');
+      throw err;
+    } finally {
+      setReadingsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     const token = getStoredToken();
@@ -46,6 +74,7 @@ export function SweetyProvider({ children }) {
         clearStoredToken();
         if (isMounted) {
           setUser(null);
+          setReadings([]);
         }
       })
       .finally(() => {
@@ -59,7 +88,20 @@ export function SweetyProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!user) {
+      setReadings([]);
+      setReadingsError('');
+      return;
+    }
+
+    fetchReadings().catch(() => {});
+  }, [user, fetchReadings]);
+
   async function login({ email, password }) {
+    setReadings([]);
+    setReadingsError('');
+
     const data = await apiRequest('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: email.trim(), password }),
@@ -72,6 +114,9 @@ export function SweetyProvider({ children }) {
   }
 
   async function signup({ fullName, email, password }) {
+    setReadings([]);
+    setReadingsError('');
+
     const data = await apiRequest('/api/auth/signup', {
       method: 'POST',
       body: JSON.stringify({
@@ -90,30 +135,45 @@ export function SweetyProvider({ children }) {
   function logout() {
     clearStoredToken();
     setUser(null);
+    setReadings([]);
+    setReadingsError('');
   }
 
-  function addReading({ date, timeSlot, value }) {
-    const newReading = {
-      id: `r-${Date.now()}`,
-      date: date || formatDateISO(new Date()),
-      timeSlot,
-      value: Number(value),
-    };
-    setReadings((prev) => [newReading, ...prev]);
-    return newReading;
+  async function addReading({ date, timeSlot, value }) {
+    const data = await apiRequest('/api/readings', {
+      method: 'POST',
+      body: JSON.stringify({
+        reading_date: date,
+        time_slot: timeSlot,
+        value: Number(value),
+      }),
+    });
+
+    const created = normalizeReading(data.reading);
+    await fetchReadings();
+    return created;
   }
 
-  function updateReading(id, { date, timeSlot, value }) {
-    setReadings((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, date, timeSlot, value: Number(value) }
-          : item
-      )
-    );
+  async function updateReading(id, { date, timeSlot, value }) {
+    const data = await apiRequest(`/api/readings/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        reading_date: date,
+        time_slot: timeSlot,
+        value: Number(value),
+      }),
+    });
+
+    const updated = normalizeReading(data.reading);
+    await fetchReadings();
+    return updated;
   }
 
-  function deleteReading(id) {
+  async function deleteReading(id) {
+    await apiRequest(`/api/readings/${id}`, {
+      method: 'DELETE',
+    });
+
     setReadings((prev) => prev.filter((item) => item.id !== id));
   }
 
@@ -127,6 +187,9 @@ export function SweetyProvider({ children }) {
         user,
         authLoading,
         readings,
+        readingsLoading,
+        readingsError,
+        fetchReadings,
         login,
         signup,
         logout,
