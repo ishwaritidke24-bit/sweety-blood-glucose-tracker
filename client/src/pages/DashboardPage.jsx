@@ -9,9 +9,11 @@ import {
   Plus,
 } from 'lucide-react';
 import {
+  GLUCOSE_TARGET_NOTE,
   TIME_SLOTS,
   computeSummary,
   formatDateISO,
+  getGlucoseToneClass,
   getReadingStatus,
 } from '../data/demoData';
 import { useSweety } from '../context/SweetyContext';
@@ -140,7 +142,11 @@ export function DashboardPage() {
                 {slotReading ? (
                   <div className="slot-card__body">
                     <div className="slot-card__reading">
-                      <span className="slot-card__value">
+                      <span
+                        className={`slot-card__value ${getGlucoseToneClass(
+                          slotReading.value
+                        )}`}
+                      >
                         {slotReading.value}
                       </span>
                       <span className="slot-card__unit">mg/dL</span>
@@ -193,18 +199,33 @@ export function DashboardPage() {
             value={todaySummary.highest}
             unit="mg/dL"
             icon={ArrowUp}
+            glucoseStatus={
+              todaySummary.highest !== null
+                ? getReadingStatus(todaySummary.highest)
+                : null
+            }
           />
           <SummaryCard
             label="Lowest reading"
             value={todaySummary.lowest}
             unit="mg/dL"
             icon={ArrowDown}
+            glucoseStatus={
+              todaySummary.lowest !== null
+                ? getReadingStatus(todaySummary.lowest)
+                : null
+            }
           />
           <SummaryCard
             label="Average reading"
             value={todaySummary.average}
             unit="mg/dL"
             icon={Activity}
+            glucoseStatus={
+              todaySummary.average !== null
+                ? getReadingStatus(todaySummary.average)
+                : null
+            }
           />
           <SummaryCard
             label="Readings today"
@@ -213,6 +234,7 @@ export function DashboardPage() {
             icon={CalendarCheck}
           />
         </div>
+        <p className="glucose-target-note">{GLUCOSE_TARGET_NOTE}</p>
       </section>
 
       {/* Recent Readings */}

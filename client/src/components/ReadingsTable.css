@@ -58,7 +58,6 @@
 .readings-table__value {
   font-size: var(--text-lg);
   font-weight: 700;
-  color: var(--color-text);
 }
 
 .readings-table__unit {

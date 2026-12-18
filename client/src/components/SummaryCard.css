@@ -48,6 +48,22 @@
   line-height: 1.15;
 }
 
+.summary-card__value.glucose-value--good {
+  color: var(--color-good);
+}
+
+.summary-card__value.glucose-value--elevated {
+  color: var(--color-elevated);
+}
+
+.summary-card__value.glucose-value--warning {
+  color: var(--color-warning);
+}
+
+.summary-card__status {
+  margin-top: var(--space-1);
+}
+
 .summary-card__unit {
   font-size: var(--text-sm);
   font-weight: 500;

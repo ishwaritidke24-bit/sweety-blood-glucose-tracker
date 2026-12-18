@@ -70,3 +70,25 @@ button {
   white-space: nowrap;
   border: 0;
 }
+
+/* Glucose numerical status colors */
+.glucose-value--good {
+  color: var(--color-good);
+}
+
+.glucose-value--elevated {
+  color: var(--color-elevated);
+}
+
+.glucose-value--warning {
+  color: var(--color-warning);
+}
+
+.glucose-value--neutral {
+  color: var(--color-text);
+}
+
+.glucose-target-note {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}

@@ -1,6 +1,7 @@
 import { Pencil, Trash2 } from 'lucide-react';
 import {
   formatReadableDate,
+  getGlucoseToneClass,
   getReadingStatus,
   getSlotInfo,
 } from '../data/demoData';
@@ -50,7 +51,11 @@ export function ReadingsTable({
                   </td>
                   <td>{slot.label}</td>
                   <td>
-                    <span className="readings-table__value">
+                    <span
+                      className={`readings-table__value ${getGlucoseToneClass(
+                        reading.value
+                      )}`}
+                    >
                       {reading.value}
                     </span>{' '}
                     <span className="readings-table__unit">mg/dL</span>
@@ -106,7 +111,13 @@ export function ReadingsTable({
 
               <div className="reading-mobile-card__bottom">
                 <div className="reading-mobile-card__glucose">
-                  <span className="readings-table__value">{reading.value}</span>{' '}
+                  <span
+                    className={`readings-table__value ${getGlucoseToneClass(
+                      reading.value
+                    )}`}
+                  >
+                    {reading.value}
+                  </span>{' '}
                   <span className="readings-table__unit">mg/dL</span>
                 </div>
                 <div className="reading-mobile-card__actions">

@@ -8,9 +8,11 @@ import {
   CalendarCheck,
 } from 'lucide-react';
 import {
+  GLUCOSE_TARGET_NOTE,
   TIME_SLOTS,
   formatDateISO,
   formatReadableDate,
+  getGlucoseToneClass,
   getReadingStatus,
 } from '../data/demoData';
 import { apiRequest } from '../utils/api';
@@ -117,18 +119,33 @@ function ReportSummaryGrid({ summary }) {
         value={safeSummary.highest}
         unit="mg/dL"
         icon={ArrowUp}
+        glucoseStatus={
+          safeSummary.highest !== null
+            ? getReadingStatus(safeSummary.highest)
+            : null
+        }
       />
       <SummaryCard
         label="Lowest reading"
         value={safeSummary.lowest}
         unit="mg/dL"
         icon={ArrowDown}
+        glucoseStatus={
+          safeSummary.lowest !== null
+            ? getReadingStatus(safeSummary.lowest)
+            : null
+        }
       />
       <SummaryCard
         label="Average reading"
         value={safeSummary.average}
         unit="mg/dL"
         icon={Activity}
+        glucoseStatus={
+          safeSummary.average !== null
+            ? getReadingStatus(safeSummary.average)
+            : null
+        }
       />
       <SummaryCard
         label="Number of readings"
@@ -270,7 +287,11 @@ export function ReportsPage() {
                     <div className="daily-slot-row__result">
                       {reading ? (
                         <>
-                          <span className="daily-slot-row__val">
+                          <span
+                            className={`daily-slot-row__val ${getGlucoseToneClass(
+                              reading.value
+                            )}`}
+                          >
                             {reading.value} mg/dL
                           </span>
                           <StatusBadge label={status.label} tone={status.tone} />
@@ -332,6 +353,8 @@ export function ReportsPage() {
           )
         )}
       </section>
+
+      <p className="glucose-target-note">{GLUCOSE_TARGET_NOTE}</p>
     </div>
   );
 }

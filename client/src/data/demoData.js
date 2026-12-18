@@ -4,58 +4,72 @@ export const TIME_SLOTS = [
     label: 'Morning (fasting)',
     shortLabel: 'Morning',
     description: 'Before breakfast',
-    targetText: 'Target: 70–130 mg/dL',
+    targetText: 'Illustrative target: 70–140 mg/dL',
   },
   {
     id: 'after_breakfast',
     label: 'After breakfast',
     shortLabel: 'After breakfast',
     description: '1–2 hours after eating',
-    targetText: 'Target: 70–180 mg/dL',
+    targetText: 'Illustrative target: 70–140 mg/dL',
   },
   {
     id: 'after_lunch',
     label: 'After lunch',
     shortLabel: 'After lunch',
     description: '1–2 hours after eating',
-    targetText: 'Target: 70–180 mg/dL',
+    targetText: 'Illustrative target: 70–140 mg/dL',
   },
   {
     id: 'after_dinner',
     label: 'After dinner',
     shortLabel: 'After dinner',
     description: '1–2 hours after eating',
-    targetText: 'Target: 70–180 mg/dL',
+    targetText: 'Illustrative target: 70–140 mg/dL',
   },
 ];
+
+export const GLUCOSE_THRESHOLDS = {
+  lowMax: 69,
+  inRangeMax: 140,
+  elevatedMax: 180,
+};
+
+export const GLUCOSE_TARGET_NOTE =
+  'Target ranges (70–140 mg/dL) are illustrative; individual targets may vary.';
 
 export function getSlotInfo(slotId) {
   return TIME_SLOTS.find((slot) => slot.id === slotId) || TIME_SLOTS[0];
 }
 
-export function getReadingStatus(value, slotId) {
-  const num = Number(value);
-  if (!num || Number.isNaN(num)) {
+export function getReadingStatus(value) {
+  if (value === null || value === undefined || value === '') {
     return { label: 'Not recorded', tone: 'neutral', helper: 'Tap to add reading' };
   }
 
-  if (num < 70) {
-    return { label: 'Low', tone: 'warning', helper: 'Below target range' };
+  const num = Number(value);
+  if (Number.isNaN(num)) {
+    return { label: 'Not recorded', tone: 'neutral', helper: 'Tap to add reading' };
   }
 
-  const isFasting = slotId === 'morning';
-  const upperTarget = isFasting ? 130 : 180;
-  const upperElevated = isFasting ? 180 : 220;
-
-  if (num <= upperTarget) {
-    return { label: 'In target', tone: 'good', helper: 'Right on track' };
+  if (num <= GLUCOSE_THRESHOLDS.lowMax) {
+    return { label: 'Low', tone: 'warning', helper: 'Below 70 mg/dL' };
   }
 
-  if (num <= upperElevated) {
-    return { label: 'Slightly high', tone: 'elevated', helper: 'A bit above target' };
+  if (num <= GLUCOSE_THRESHOLDS.inRangeMax) {
+    return { label: 'In Range', tone: 'good', helper: 'Within 70–140 mg/dL' };
   }
 
-  return { label: 'High', tone: 'warning', helper: 'Above target range' };
+  if (num <= GLUCOSE_THRESHOLDS.elevatedMax) {
+    return { label: 'Elevated', tone: 'elevated', helper: '141–180 mg/dL' };
+  }
+
+  return { label: 'High', tone: 'warning', helper: 'Above 180 mg/dL' };
+}
+
+export function getGlucoseToneClass(value) {
+  const { tone } = getReadingStatus(value);
+  return `glucose-value--${tone}`;
 }
 
 export function formatDateISO(date) {
