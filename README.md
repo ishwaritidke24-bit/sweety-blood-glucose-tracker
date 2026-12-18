@@ -6,6 +6,12 @@ Sweety is a full-stack blood glucose tracking web application designed for diabe
 
 ---
 
+## Demo Video
+
+[Watch a short screen recording of Sweety in action](https://drive.google.com/file/d/1Lt3gobaDJg2Tr0PtBYXFmAmLxY3cj_Z9/view?usp=sharing)
+
+---
+
 ## Screenshots
 
 <table width="100%">
