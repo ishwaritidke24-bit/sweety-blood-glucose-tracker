@@ -18,12 +18,15 @@ export function SignupPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function validate() {
     const nextErrors = {};
 
     if (!fullName.trim()) {
       nextErrors.fullName = 'Please enter your full name.';
+    } else if (fullName.trim().length < 2) {
+      nextErrors.fullName = 'Name must be at least 2 characters long.';
     }
 
     if (!email.trim()) {
@@ -34,8 +37,9 @@ export function SignupPage() {
 
     if (!password) {
       nextErrors.password = 'Please choose a password.';
-    } else if (password.length < 8) {
-      nextErrors.password = 'Password must be at least 8 characters long.';
+    } else if (password.length < 8 || !/(?=.*[A-Za-z])(?=.*\d)/.test(password)) {
+      nextErrors.password =
+        'Password must be at least 8 characters and include a letter and a number.';
     }
 
     if (!confirmPassword) {
@@ -48,7 +52,7 @@ export function SignupPage() {
     return Object.keys(nextErrors).length === 0;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setFormError('');
 
@@ -57,8 +61,17 @@ export function SignupPage() {
       return;
     }
 
-    signup({ fullName, email });
-    navigate('/dashboard');
+    setIsSubmitting(true);
+    try {
+      await signup({ fullName, email, password });
+      navigate('/dashboard');
+    } catch (err) {
+      setFormError(
+        err.message || 'Unable to create your account. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -91,6 +104,7 @@ export function SignupPage() {
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             autoComplete="name"
+            disabled={isSubmitting}
           />
           {errors.fullName && (
             <span className="form-field-error">{errors.fullName}</span>
@@ -109,6 +123,7 @@ export function SignupPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
+            disabled={isSubmitting}
           />
           {errors.email && (
             <span className="form-field-error">{errors.email}</span>
@@ -128,12 +143,14 @@ export function SignupPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
+              disabled={isSubmitting}
             />
             <button
               type="button"
               className="password-toggle"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
+              disabled={isSubmitting}
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
@@ -161,12 +178,14 @@ export function SignupPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               autoComplete="new-password"
+              disabled={isSubmitting}
             />
             <button
               type="button"
               className="password-toggle"
               onClick={() => setShowConfirm((prev) => !prev)}
               aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
+              disabled={isSubmitting}
             >
               {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
@@ -176,8 +195,14 @@ export function SignupPage() {
           )}
         </div>
 
-        <Button type="submit" variant="primary" size="lg" fullWidth>
-          Create account
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          fullWidth
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? 'Creating account...' : 'Create account'}
         </Button>
       </form>
     </AuthLayout>

@@ -8,10 +8,41 @@ import { ReadingsPage } from './pages/ReadingsPage';
 import { ReadingFormPage } from './pages/ReadingFormPage';
 import { ReportsPage } from './pages/ReportsPage';
 
+function SessionLoader() {
+  return (
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'var(--color-text-secondary)',
+        backgroundColor: 'var(--color-bg)',
+      }}
+    >
+      Loading your account...
+    </div>
+  );
+}
+
 function RequireAuth({ children }) {
-  const { user } = useSweety();
+  const { user, authLoading } = useSweety();
+  if (authLoading) {
+    return <SessionLoader />;
+  }
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+  return children;
+}
+
+function RedirectIfAuth({ children }) {
+  const { user, authLoading } = useSweety();
+  if (authLoading) {
+    return <SessionLoader />;
+  }
+  if (user) {
+    return <Navigate to="/dashboard" replace />;
   }
   return children;
 }
@@ -19,8 +50,22 @@ function RequireAuth({ children }) {
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupPage />} />
+      <Route
+        path="/login"
+        element={
+          <RedirectIfAuth>
+            <LoginPage />
+          </RedirectIfAuth>
+        }
+      />
+      <Route
+        path="/signup"
+        element={
+          <RedirectIfAuth>
+            <SignupPage />
+          </RedirectIfAuth>
+        }
+      />
 
       <Route
         element={

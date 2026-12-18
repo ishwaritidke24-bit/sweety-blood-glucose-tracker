@@ -8,13 +8,14 @@ import './AuthPages.css';
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { login, loginDemo } = useSweety();
+  const { login } = useSweety();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function validate() {
     const nextErrors = {};
@@ -32,7 +33,7 @@ export function LoginPage() {
     return Object.keys(nextErrors).length === 0;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setFormError('');
 
@@ -41,13 +42,15 @@ export function LoginPage() {
       return;
     }
 
-    login({ email });
-    navigate('/dashboard');
-  }
-
-  function handleDemoLogin() {
-    loginDemo();
-    navigate('/dashboard');
+    setIsSubmitting(true);
+    try {
+      await login({ email, password });
+      navigate('/dashboard');
+    } catch (err) {
+      setFormError(err.message || 'Unable to sign in. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -81,6 +84,7 @@ export function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
+            disabled={isSubmitting}
           />
           {errors.email && (
             <span className="form-field-error">{errors.email}</span>
@@ -100,12 +104,14 @@ export function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
+              disabled={isSubmitting}
             />
             <button
               type="button"
               className="password-toggle"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
+              disabled={isSubmitting}
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
@@ -115,20 +121,14 @@ export function LoginPage() {
           )}
         </div>
 
-        <Button type="submit" variant="primary" size="lg" fullWidth>
-          Sign in
-        </Button>
-
-        <div className="auth-divider">or</div>
-
         <Button
-          type="button"
-          variant="soft"
+          type="submit"
+          variant="primary"
           size="lg"
           fullWidth
-          onClick={handleDemoLogin}
+          disabled={isSubmitting}
         >
-          Explore with demo account
+          {isSubmitting ? 'Signing in...' : 'Sign in'}
         </Button>
       </form>
     </AuthLayout>

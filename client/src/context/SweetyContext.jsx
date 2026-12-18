@@ -1,45 +1,94 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import {
-  DEMO_USER,
   INITIAL_DEMO_READINGS,
   formatDateISO,
 } from '../data/demoData';
+import {
+  apiRequest,
+  clearStoredToken,
+  getStoredToken,
+  setStoredToken,
+} from '../utils/api';
 
 const SweetyContext = createContext(null);
 
+function normalizeUser(apiUser) {
+  if (!apiUser) return null;
+  return {
+    id: apiUser.id,
+    name: apiUser.name,
+    fullName: apiUser.name,
+    email: apiUser.email,
+  };
+}
+
 export function SweetyProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(() => Boolean(getStoredToken()));
   const [readings, setReadings] = useState(INITIAL_DEMO_READINGS);
 
-  function login({ email }) {
-    const cleanEmail = email.trim();
-    const derivedName = cleanEmail === DEMO_USER.email
-      ? DEMO_USER.fullName
-      : cleanEmail
-          .split('@')[0]
-          .replace(/[._-]+/g, ' ')
-          .replace(/\b\w/g, (c) => c.toUpperCase());
+  useEffect(() => {
+    const token = getStoredToken();
+    if (!token) {
+      setAuthLoading(false);
+      return;
+    }
 
-    setUser({
-      id: 1,
-      fullName: derivedName || DEMO_USER.fullName,
-      email: cleanEmail,
+    let isMounted = true;
+
+    apiRequest('/api/auth/me')
+      .then((data) => {
+        if (isMounted) {
+          setUser(normalizeUser(data.user));
+        }
+      })
+      .catch(() => {
+        clearStoredToken();
+        if (isMounted) {
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setAuthLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  async function login({ email, password }) {
+    const data = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: email.trim(), password }),
     });
+
+    setStoredToken(data.token);
+    const normalized = normalizeUser(data.user);
+    setUser(normalized);
+    return normalized;
   }
 
-  function loginDemo() {
-    setUser(DEMO_USER);
-  }
-
-  function signup({ fullName, email }) {
-    setUser({
-      id: 1,
-      fullName: fullName.trim(),
-      email: email.trim(),
+  async function signup({ fullName, email, password }) {
+    const data = await apiRequest('/api/auth/signup', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: fullName.trim(),
+        email: email.trim(),
+        password,
+      }),
     });
+
+    setStoredToken(data.token);
+    const normalized = normalizeUser(data.user);
+    setUser(normalized);
+    return normalized;
   }
 
   function logout() {
+    clearStoredToken();
     setUser(null);
   }
 
@@ -76,9 +125,9 @@ export function SweetyProvider({ children }) {
     <SweetyContext.Provider
       value={{
         user,
+        authLoading,
         readings,
         login,
-        loginDemo,
         signup,
         logout,
         addReading,
