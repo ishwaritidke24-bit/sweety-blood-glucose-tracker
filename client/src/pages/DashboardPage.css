@@ -68,7 +68,7 @@
 .slots-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .slot-card {
@@ -78,12 +78,30 @@
   justify-content: space-between;
   gap: var(--space-4);
   min-height: 164px;
+  border-top: 3px solid var(--color-border);
+}
+
+.slot-card--morning {
+  border-top-color: #e6b86a;
+}
+
+.slot-card--after_breakfast {
+  border-top-color: #4ba392;
+}
+
+.slot-card--after_lunch {
+  border-top-color: #6ea8c9;
+}
+
+.slot-card--after_dinner {
+  border-top-color: #8f84b8;
 }
 
 .slot-card--empty {
   background-color: var(--color-surface-subtle);
   border-style: dashed;
   border-color: var(--color-border-strong);
+  border-top-style: solid;
   box-shadow: none;
 }
 
@@ -92,6 +110,42 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+.slot-card__title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.slot-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.slot-card__icon--morning {
+  background-color: #fef6e7;
+  color: #a66018;
+}
+
+.slot-card__icon--after_breakfast {
+  background-color: #e6f4f1;
+  color: #1f7a6e;
+}
+
+.slot-card__icon--after_lunch {
+  background-color: #edf5fa;
+  color: #2b6e8c;
+}
+
+.slot-card__icon--after_dinner {
+  background-color: #f1eff8;
+  color: #5b5288;
 }
 
 .slot-card__title {

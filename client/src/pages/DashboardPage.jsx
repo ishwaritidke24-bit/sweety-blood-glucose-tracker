@@ -6,7 +6,11 @@ import {
   ArrowUp,
   CalendarCheck,
   Clock,
+  Coffee,
+  Moon,
   Plus,
+  Sun,
+  Sunrise,
 } from 'lucide-react';
 import {
   GLUCOSE_TARGET_NOTE,
@@ -23,6 +27,13 @@ import { SummaryCard } from '../components/SummaryCard';
 import { ReadingsTable } from '../components/ReadingsTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import './DashboardPage.css';
+
+const SLOT_ICONS = {
+  morning: Sunrise,
+  after_breakfast: Coffee,
+  after_lunch: Sun,
+  after_dinner: Moon,
+};
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -123,18 +134,27 @@ export function DashboardPage() {
               (r) => r.timeSlot === slot.id
             );
             const status = getReadingStatus(slotReading?.value, slot.id);
+            const SlotIcon = SLOT_ICONS[slot.id] || Clock;
 
             return (
               <div
                 key={slot.id}
-                className={`slot-card card ${
+                className={`slot-card card slot-card--${slot.id} ${
                   slotReading ? 'slot-card--recorded' : 'slot-card--empty'
                 }`}
               >
                 <div className="slot-card__header">
-                  <div>
-                    <h3 className="slot-card__title">{slot.label}</h3>
-                    <p className="slot-card__desc">{slot.description}</p>
+                  <div className="slot-card__title-group">
+                    <span
+                      className={`slot-card__icon slot-card__icon--${slot.id}`}
+                      aria-hidden="true"
+                    >
+                      <SlotIcon size={18} strokeWidth={2} />
+                    </span>
+                    <div>
+                      <h3 className="slot-card__title">{slot.label}</h3>
+                      <p className="slot-card__desc">{slot.description}</p>
+                    </div>
                   </div>
                   <StatusBadge label={status.label} tone={status.tone} />
                 </div>
