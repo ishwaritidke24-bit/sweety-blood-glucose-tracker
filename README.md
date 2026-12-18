@@ -8,18 +8,43 @@ Sweety is a full-stack blood glucose tracking web application designed for diabe
 
 ## Screenshots
 
-### Dashboard Overview
-<img src="docs/screenshots/dashboard.png" alt="Sweety Dashboard" width="660" />
+<table width="100%">
+  <tr>
+    <th width="33%" align="center">Dashboard Overview</th>
+    <th width="33%" align="center">Daily &amp; Monthly Reports</th>
+    <th width="33%" align="center">Reading History</th>
+  </tr>
+  <tr>
+    <td width="33%" valign="top" align="center">
+      <img src="docs/screenshots/dashboard.png" alt="Dashboard Overview" width="100%" />
+    </td>
+    <td width="33%" valign="top" align="center">
+      <img src="docs/screenshots/reports.png" alt="Daily and Monthly Reports" width="100%" />
+    </td>
+    <td width="33%" valign="top" align="center">
+      <img src="docs/screenshots/reading-history.png" alt="Reading History" width="100%" />
+    </td>
+  </tr>
+</table>
 
-### Reports & Readings
-| Daily & Monthly Reports | Reading History |
-| --- | --- |
-| <img src="docs/screenshots/reports.png" alt="Daily and Monthly Reports" width="420" /> | <img src="docs/screenshots/reading-history.png" alt="Reading History" width="420" /> |
-
-### Add Reading & Authentication
-| Add Glucose Reading | Login | Signup |
-| --- | --- | --- |
-| <img src="docs/screenshots/add-reading.png" alt="Add Glucose Reading" width="280" /> | <img src="docs/screenshots/login.png" alt="Login" width="280" /> | <img src="docs/screenshots/signup.png" alt="Signup" width="280" /> |
+<table width="100%">
+  <tr>
+    <th width="33%" align="center">Add Glucose Reading</th>
+    <th width="33%" align="center">Login</th>
+    <th width="33%" align="center">Signup</th>
+  </tr>
+  <tr>
+    <td width="33%" valign="top" align="center">
+      <img src="docs/screenshots/add-reading.png" alt="Add Glucose Reading" width="100%" />
+    </td>
+    <td width="33%" valign="top" align="center">
+      <img src="docs/screenshots/login.png" alt="Login" width="100%" />
+    </td>
+    <td width="33%" valign="top" align="center">
+      <img src="docs/screenshots/signup.png" alt="Signup" width="100%" />
+    </td>
+  </tr>
+</table>
 
 ---
 
