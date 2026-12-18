@@ -151,3 +151,21 @@ npm test
 ```
 
 Verified suite: **6 test suites, 47 tests passing** (`auth.test.js`, `readings.test.js`, `reports.test.js`, `health.test.js`, `db.integration.test.js`, `validation.test.js`).
+
+---
+
+## Notes
+
+### Assumptions
+- Each user can record a maximum of four readings per day, one per time slot.
+- Glucose values are recorded in mg/dL.
+- Users can access only their own readings and reports.
+- Monthly reports cover the previous complete calendar month.
+- Glucose status colors use illustrative ranges; individual targets may vary.
+
+### Future Improvements
+- Add pagination to reading history.
+- Introduce interactive glucose trend charts.
+- Add frontend component and integration tests.
+- Support doctor-patient access and report sharing.
+- Add configurable glucose target ranges and reminders.
